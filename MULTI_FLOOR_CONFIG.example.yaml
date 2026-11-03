@@ -1,0 +1,184 @@
+# 双楼层配置示例。
+#
+# 使用方法：
+# 1. 在实际 Minecraft 建筑中读取玩家站立时的 x/y/z。
+# 2. 用实测结果替换下面的示例坐标。
+# 3. 将本文件复制为实际配置文件，例如 MULTI_FLOOR_CONFIG.yaml。
+# 4. 启动前设置一次绝对路径，三个组件会各自读取对应 section：
+#    export RBNX_MINECRAFT_MULTI_FLOOR_CONFIG=/绝对路径/MULTI_FLOOR_CONFIG.yaml
+#
+# 也可以在某个组件的 config 中只写一行 multi_floor_config_file，但推荐
+# 使用上面的环境变量，这样路径只需要配置一次。
+#
+# 注意：
+# - 所有坐标均为 Minecraft 原生世界坐标：x=东/西，y=高度，z=南/北。
+# - 下面数值只是格式示例，不能直接作为真实部署参数。
+# - costmap 和 navigation 必须使用完全相同的 floors、transitions 和
+#   eye_height_m，否则建图层和导航楼层可能不一致。
+
+costmap_config:
+  # 玩家眼睛相对双脚的高度，单位为 block。
+  # odometry 发布的是视点高度，系统用 odometry.z - eye_height_m 得到
+  # 玩家双脚所在的 Minecraft y。普通站立玩家通常约为 1.62。
+  eye_height_m: 1.62
+
+  # 楼层定义。&minecraft_floors 是 YAML 锚点，下面 navigation_config
+  # 通过 *minecraft_floors 复用同一份数据，避免两处填写不一致。
+  floors: &minecraft_floors
+    # id 是楼层的稳定唯一名称，会出现在 floor_state 和日志中。
+    - id: floor_1
+
+      # 玩家双脚稳定站在一楼地面时允许的 Minecraft y 闭区间。
+      # 范围应覆盖轻微浮点波动，但不要覆盖楼梯中间的高度。
+      stable_y_min: 0
+      stable_y_max: 0.75
+
+    - id: floor_2
+      # 玩家双脚稳定站在二楼地面时允许的 Minecraft y 闭区间。
+      stable_y_min: 5
+      stable_y_max: 5.75
+
+  # 楼层连接定义。一个 transition 表示一条已标定的楼梯。
+  # &minecraft_transitions 同样是供 navigation_config 复用的 YAML 锚点。
+  transitions: &minecraft_transitions
+    # transition 的唯一名称，用于状态、日志和故障信息。
+    - id: stairs_1
+
+      # path 正向排列时的出发楼层和到达楼层。
+      source_floor: floor_1
+      target_floor: floor_2
+
+      # true 表示同一条 path 可以反向使用，实现从二楼下到一楼。
+      # false 表示只允许 source_floor -> target_floor。
+      bidirectional: true
+
+      # 一楼入口的三维轴对齐包围盒（AABB），边界均包含在区域内。
+      # 机器人必须先通过普通二维导航进入该区域，才允许启动上楼控制。
+      source_entry:
+        # 入口区域在 Minecraft x 轴上的最小值和最大值。
+        min_x: 31.0
+        max_x: 34.0
+
+        # 入口平台允许的玩家双脚 y 范围。
+        min_y: 0.0
+        max_y: 1.0
+
+        # 入口区域在 Minecraft z 轴上的最小值和最大值。
+        min_z: -14.0
+        max_z: -11.0
+
+      # 二楼出口/反向下楼入口的三维包围盒。
+      # 正向上楼完成时，机器人必须进入此区域并稳定在 target_floor。
+      target_entry:
+        min_x: 31.0
+        max_x: 34.0
+        min_y: 5.0
+        max_y: 5.75
+        min_z: -23.0
+        max_z: -10.0
+
+      # 整条楼梯及两端安全平台的三维安全包围盒。
+      # 楼梯执行期间机器人若离开该范围（加允许误差），导航立即失败并
+      # 停止移动。玩家处在两个 stable_y 区间之间时，costmap 会冻结，
+      # 不把楼梯观测写入一楼或二楼地图。
+      corridor:
+        min_x: 31.0
+        max_x: 34.0
+        min_y: 0.0
+        max_y: 5.75
+        min_z: -23.0
+        max_z: -10.0
+
+      # 楼梯中心线，按照 source_floor -> target_floor 顺序填写。
+      # 每个点都是 [minecraft_x, minecraft_y, minecraft_z]。
+      # 第一个点必须位于 source_entry，最后一个点必须位于 target_entry，
+      # 所有点必须位于 corridor。只需记录入口、出口以及转弯或坡度明显
+      # 变化的位置；无需逐级采集台阶。控制器按中心线弧长连续插值，
+      # 因此不会依赖路径点的数量、密度或相邻点间距。
+      # 双向下楼时系统会自动反转此列表，不需要再写一份。
+      path:
+        - [32.0, 0.0, -12.0]
+        - [32.0, 5.0, -17.5]
+        - [32.0, 5.0, -19.0]
+
+navigation_config:
+  # 必须与 costmap_config.eye_height_m 相同。
+  eye_height_m: 1.62
+
+  # 直接引用上面定义的楼层和楼梯，实际复制到 manifest 时也应保证
+  # costmap 与 navigation 两处数据完全一致。
+  floors: *minecraft_floors
+  transitions: *minecraft_transitions
+
+  # 楼层确认所需的连续稳定时间，单位为秒。
+  # 玩家 y 位于 stable_y 区间且垂直速度足够小时才累计该时间。
+  # 增大可减少跳跃或高度抖动造成的误切换，但切换会更慢。
+  floor_stable_sec: 0.75
+
+  # 判断“垂直方向已经稳定”的最大绝对速度，单位 block/s。
+  # 用于楼层定位及楼梯出口确认。
+  vertical_speed_tolerance: 0.15
+
+  # 到达 Minecraft 世界目标时允许的垂直高度误差，单位 block。
+  # 即使平面 x/z 已到达，当前楼层或 y 超出此容差也不会报告成功。
+  goal_vertical_tolerance_m: 0.75
+
+  # 上楼时的前进速度，单位 block/s。
+  stairs_linear_speed: 0.8
+
+  # 下楼时的前进速度，单位 block/s。通常应小于等于上楼速度。
+  stairs_down_speed: 0.6
+
+  # 楼梯上允许的最大偏航角速度，单位 rad/s。
+  stairs_angular_speed: 0.6
+
+  # 每个楼梯闭环控制片段的持续时间，单位秒。
+  # 越短越容易取消和纠偏，但会增加控制调用频率。
+  stairs_command_duration_sec: 0.20
+
+  # 开始向前移动前允许的最大朝向误差，单位弧度。
+  # 0.1745 rad 约等于 10 度；超过时先原地旋转对准中心线。
+  stairs_alignment_tolerance_rad: 0.174532925
+
+  # 普通二维导航到楼梯入口时的平面距离容差，单位 block。
+  # 同时作为入口/出口区域检查的少量边界余量。
+  stairs_entry_tolerance_m: 0.55
+
+  # 机器人到三维楼梯中心线的最大允许距离，单位 block。
+  # 超过该值认为已经走偏，立即停止 transition。
+  stairs_corridor_tolerance_m: 0.75
+
+  # 开始沿楼梯前进后，允许“没有取得有效路径进度”的最长时间，单位秒。
+  # 超时表示可能被障碍物卡住。
+  stairs_stuck_timeout_sec: 3.0
+
+  # 一次完整上下楼操作的总超时，单位秒。
+  stairs_timeout_sec: 40.0
+
+  # 到达出口区域后，需要保持目标楼层和低垂直速度的时间，单位秒。
+  # 达到该时间后才切换 active floor 并恢复目标楼层地图。
+  stairs_exit_stable_sec: 0.75
+
+  # 被认为取得了新进度的最小中心线路径比例，范围 [0, 1]。
+  # 0.03 表示至少前进整条标定路径的 3% 才刷新“未卡住”计时器。
+  stairs_min_progress_delta: 0.01
+
+explore_config:
+  # 每层用于开始/恢复 frontier exploration 的安全种子点。
+  # 当前层探索完成后，skill 会把下一未探索楼层的种子点交给
+  # navigate_world；楼梯选择、地图冻结和上下楼仍由 navigation 负责。
+  exploration_floor_targets:
+    # id 必须与 floors 中的楼层 id 一致。
+    - id: floor_1
+
+      # 一楼内安全、开阔、可站立位置的 Minecraft 原生坐标。
+      # 不要把种子点放在楼梯、墙内、边缘或未加载区域。
+      minecraft_x: 32.0
+      minecraft_y: 0.0
+      minecraft_z: -12.0
+
+    - id: floor_2
+      # 二楼内安全、开阔、离开楼梯主体的位置。
+      minecraft_x: 35.0
+      minecraft_y: 5.0
+      minecraft_z: -21.0

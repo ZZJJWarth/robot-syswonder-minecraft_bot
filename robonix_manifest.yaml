@@ -11,6 +11,8 @@ catalog:
     - ZZJJWarth <jzeng25@stu.pku.edu.cn>
 
 env:
+  RBNX_MINECRAFT_ROS_SETUP: /opt/ros/lyrical/setup.bash
+  ROS_DISTRO: lyrical
   # This deployment does not start a Zenoh router. Keep every ROS 2 process,
   # including the Scene container, on the same peer-to-peer middleware.
   RMW_IMPLEMENTATION: rmw_fastrtps_cpp
@@ -67,7 +69,7 @@ service:
       allow_unknown: false
       linear_speed: 0.6
       command_duration_sec: 0.25
-      goal_tolerance_m: 0.6
+      goal_tolerance_m: 3.0
       goal_timeout_sec: 120.0
 
 skill:

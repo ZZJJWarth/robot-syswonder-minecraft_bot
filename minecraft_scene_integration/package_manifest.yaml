@@ -1,0 +1,24 @@
+manifestVersion: 1
+package:
+  name: robonix.service.minecraft_scene
+  version: 0.1.0
+  description: Minecraft-owned object ingest composed with the upstream Scene runtime.
+  license: MulanPSL-2.0
+build: bash scripts/build.sh
+start: bash scripts/start.sh
+stop: docker stop "${ROBONIX_SCENE_CONTAINER:-robonix_scene}"
+capabilities:
+  - name: robonix/system/scene/list_objects
+  - name: robonix/system/scene/get_robot_context
+  - name: robonix/system/scene/list_regions
+  - name: robonix/system/scene/goal_near
+  - name: robonix/system/scene/goal_region
+  - name: robonix/system/scene/goal_room
+  - name: robonix/system/scene/find
+  - name: robonix/system/scene/get_scene_graph
+  - name: robonix/system/scene/get_object_context
+  - name: robonix/system/scene/list_relations
+  - name: robonix/system/scene/update_object_label
+  - name: robonix/system/scene/update_object_geometry
+  - name: robonix/system/scene/delete_object
+  - name: robonix/system/scene/flush_objects

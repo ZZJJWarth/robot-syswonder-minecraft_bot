@@ -1,0 +1,377 @@
+{
+  "elevator_factory": "minecraft_elevator_integration.hardware:create",
+  "robot_factory": "minecraft_elevator_integration.robot:create",
+  "robot_atlas": "127.0.0.1:50051",
+  "elevator_atlas": "127.0.0.1:53051",
+  "elevator_id": "minecraft_elevator",
+  "robot_id": "elevator_robot",
+  "target_floor": "lab_1f",
+  "robot_radius_m": 0.35,
+  "wait_timeout": 240,
+  "floors": {
+    "lab_1f": {
+      "name": "一楼",
+      "aliases": [
+        "1楼",
+        "1F",
+        "1层",
+        "1"
+      ],
+      "waiting": "scene.region.anno.d80d6d0c",
+      "cabin": "scene.region.anno.0f5e491c",
+      "door_open_controller": "minecraft:overworld@112,-59,68",
+      "door_close_controller": "minecraft:overworld@115,-59,68",
+      "door_open_command_block": "minecraft:overworld@112,-59,69",
+      "door_close_command_block": "minecraft:overworld@115,-59,69",
+      "target_controller": "minecraft:overworld@127,-59,68",
+      "target_command_block": "minecraft:overworld@127,-59,69",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          83,
+          -60,
+          26
+        ],
+        "max": [
+          83,
+          -58,
+          28
+        ],
+        "closed_block": "minecraft:light_gray_concrete"
+      },
+      "cabin_door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -60,
+          26
+        ],
+        "max": [
+          84,
+          -58,
+          28
+        ],
+        "closed_block": "minecraft:glass_pane"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -60,
+          25
+        ],
+        "max": [
+          87,
+          -57,
+          29
+        ]
+      },
+      "places": [
+        {
+          "name": "电梯厅",
+          "region_id": "scene.region.anno.d80d6d0c"
+        },
+        {
+          "name": "消防通道",
+          "region_id": "scene.region.anno.22952e7d"
+        },
+        {
+          "name": "楼梯间",
+          "region_id": "scene.region.anno.b4b4fad4"
+        }
+      ],
+      "map_from_native": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      }
+    },
+    "lab_2f": {
+      "name": "二楼",
+      "aliases": [
+        "2楼",
+        "2F",
+        "2层",
+        "2",
+        "lab_2f_"
+      ],
+      "waiting": "scene.region.anno.34c68248",
+      "cabin": "scene.region.anno.b4d4b5f0",
+      "door_open_controller": "minecraft:overworld@121,-59,68",
+      "door_close_controller": "minecraft:overworld@124,-59,68",
+      "door_open_command_block": "minecraft:overworld@121,-59,69",
+      "door_close_command_block": "minecraft:overworld@124,-59,69",
+      "target_controller": "minecraft:overworld@118,-59,68",
+      "target_command_block": "minecraft:overworld@118,-59,69",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          83,
+          -55,
+          26
+        ],
+        "max": [
+          83,
+          -53,
+          28
+        ],
+        "closed_block": "minecraft:light_gray_concrete"
+      },
+      "cabin_door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -55,
+          26
+        ],
+        "max": [
+          84,
+          -53,
+          28
+        ],
+        "closed_block": "minecraft:glass_pane"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -55,
+          25
+        ],
+        "max": [
+          87,
+          -52,
+          29
+        ]
+      },
+      "places": [
+        {
+          "name": "会议室",
+          "region_id": "scene.region.anno.85f91f66"
+        },
+        {
+          "name": "电梯厅",
+          "region_id": "scene.region.anno.34c68248"
+        }
+      ],
+      "map_from_native": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      }
+    },
+    "lab_3f": {
+      "name": "三楼",
+      "aliases": [
+        "3楼",
+        "3F",
+        "3层",
+        "3"
+      ],
+      "waiting": "scene.region.anno.f4f523bc",
+      "cabin": "scene.region.anno.0bf776dd",
+      "door_open_controller": "minecraft:overworld@112,-59,71",
+      "door_close_controller": "minecraft:overworld@115,-59,71",
+      "door_open_command_block": "minecraft:overworld@112,-59,72",
+      "door_close_command_block": "minecraft:overworld@115,-59,72",
+      "target_controller": "minecraft:overworld@118,-59,71",
+      "target_command_block": "minecraft:overworld@118,-59,72",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          83,
+          -50,
+          26
+        ],
+        "max": [
+          83,
+          -48,
+          28
+        ],
+        "closed_block": "minecraft:light_gray_concrete"
+      },
+      "cabin_door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -50,
+          26
+        ],
+        "max": [
+          84,
+          -48,
+          28
+        ],
+        "closed_block": "minecraft:glass_pane"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -50,
+          25
+        ],
+        "max": [
+          87,
+          -47,
+          29
+        ]
+      },
+      "places": [
+        {
+          "name": "301",
+          "region_id": "scene.region.anno.442bd352"
+        },
+        {
+          "name": "302",
+          "region_id": "scene.region.anno.9758d6da"
+        },
+        {
+          "name": "303",
+          "region_id": "scene.region.anno.01fbe070"
+        },
+        {
+          "name": "茶水间",
+          "region_id": "scene.region.anno.4280fad4"
+        },
+        {
+          "name": "大厅",
+          "region_id": "scene.region.anno.962b55c3"
+        },
+        {
+          "name": "304",
+          "region_id": "scene.region.anno.5b9aa53c"
+        },
+        {
+          "name": "305",
+          "region_id": "scene.region.anno.8f0bce33"
+        },
+        {
+          "name": "306",
+          "region_id": "scene.region.anno.5761aa6c"
+        },
+        {
+          "name": "电梯厅",
+          "region_id": "scene.region.anno.f4f523bc"
+        }
+      ],
+      "map_from_native": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      }
+    },
+    "lab_4f": {
+      "name": "四楼",
+      "aliases": [
+        "4楼",
+        "4F",
+        "4层",
+        "4"
+      ],
+      "waiting": "scene.region.anno.68aae919",
+      "cabin": "scene.region.anno.e769ae2b",
+      "door_open_controller": "minecraft:overworld@121,-59,71",
+      "door_close_controller": "minecraft:overworld@124,-59,71",
+      "door_open_command_block": "minecraft:overworld@121,-59,72",
+      "door_close_command_block": "minecraft:overworld@124,-59,72",
+      "target_controller": "minecraft:overworld@127,-59,71",
+      "target_command_block": "minecraft:overworld@127,-59,72",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          83,
+          -45,
+          26
+        ],
+        "max": [
+          83,
+          -43,
+          28
+        ],
+        "closed_block": "minecraft:light_gray_concrete"
+      },
+      "cabin_door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -45,
+          26
+        ],
+        "max": [
+          84,
+          -43,
+          28
+        ],
+        "closed_block": "minecraft:glass_pane"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          84,
+          -45,
+          25
+        ],
+        "max": [
+          87,
+          -42,
+          29
+        ]
+      },
+      "places": [
+        {
+          "name": "401",
+          "region_id": "scene.region.anno.6f6c06d6"
+        },
+        {
+          "name": "402",
+          "region_id": "scene.region.anno.7ffa8eec"
+        },
+        {
+          "name": "403",
+          "region_id": "scene.region.anno.637772cf"
+        },
+        {
+          "name": "茶水间",
+          "region_id": "scene.region.anno.bebd7b80"
+        },
+        {
+          "name": "大厅",
+          "region_id": "scene.region.anno.6eefa7c6"
+        },
+        {
+          "name": "电梯厅",
+          "region_id": "scene.region.anno.68aae919"
+        },
+        {
+          "name": "404",
+          "region_id": "scene.region.anno.e55e944b"
+        },
+        {
+          "name": "405",
+          "region_id": "scene.region.anno.6bbc6396"
+        },
+        {
+          "name": "406",
+          "region_id": "scene.region.anno.e98ea721"
+        }
+      ],
+      "map_from_native": {
+        "x": 0.0,
+        "y": 0.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "minecraft_player": "robonix_agent",
+  "elevator_mod_host": "127.0.0.1",
+  "elevator_mod_port": 25577,
+  "initial_floor": "lab_4f",
+  "preserve_heading": true,
+  "scene_web_url": "http://127.0.0.1:50107",
+  "request_mode": "pilot",
+  "model_timeout": 90,
+  "elevator_liaison_id": "liaison",
+  "ride_timeout_s": 900,
+  "moving_cabin": true
+}

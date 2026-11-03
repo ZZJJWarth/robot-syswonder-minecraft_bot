@@ -12,9 +12,13 @@ catalog:
     - ZZJJWarth <jzeng25@stu.pku.edu.cn>
 
 env:
+  RBNX_MINECRAFT_ROS_SETUP: /opt/ros/lyrical/setup.bash
+  ROS_DISTRO: lyrical
   # This deployment does not start a Zenoh router. Keep every ROS 2 process,
   # including the Scene container, on the same peer-to-peer middleware.
   RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  # Ask Pilot to refresh this zero-request capability before every VLM round.
+  ROBONIX_PILOT_LIVE_STATE_CONTRACT: robonix/primitive/minecraft/get_state
 
 system:
   atlas:
@@ -63,9 +67,9 @@ service:
     config:
       robot_radius_m: 0.35
       allow_unknown: false
-      linear_speed: 0.6
+      linear_speed: 1.2
       command_duration_sec: 0.25
-      goal_tolerance_m: 0.6
+      goal_tolerance_m: 1.0
       goal_timeout_sec: 120.0
 
 skill:
@@ -77,4 +81,18 @@ skill:
       obstacle_clearance_m: 0.35
       done_quiet_sec: 15.0
       nav_goal_timeout_sec: 120.0
-      max_speed_m_s: 0.5
+      max_speed_m_s: 1.2
+
+  - name: navigate_to_object
+    path: ../skill-navigate-to-object-rbnx
+
+  - name: navigate_to_room
+    path: ../skill-navigate-to-room-rbnx
+
+  - name: patrol_floor
+    path: ../skill-patrol-floor-rbnx
+    config:
+      default_timeout_sec: 600.0
+      navigation_poll_sec: 0.5
+      observation_settle_sec: 0.5
+      max_zombies_per_run: 64

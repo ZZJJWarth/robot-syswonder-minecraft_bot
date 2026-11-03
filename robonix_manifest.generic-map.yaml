@@ -1,0 +1,108 @@
+# Local integration profile: generic Robonix Mapping with the existing
+# Minecraft navigation service. Keep robonix_manifest.local.yaml as the
+# rollback profile until generic mapping is validated end to end.
+manifestVersion: 1
+name: robonix-minecraft-bot-generic-map-deploy
+
+catalog:
+  name: robonix.robot.syswonder.minecraft_bot
+  version: 0.1.0
+  description: Minecraft bot integration profile using generic Robonix mapping.
+  license: MulanPSL-2.0
+  tags: [robot, deploy, minecraft, simulation, generic-mapping]
+  maintainers:
+    - ZZJJWarth <jzeng25@stu.pku.edu.cn>
+
+env:
+  RBNX_MINECRAFT_ROS_SETUP: /opt/ros/lyrical/setup.bash
+  ROS_DISTRO: lyrical
+  # All host and Docker ROS 2 processes share Fast DDS on the same domain.
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  # Ask Pilot to refresh this zero-request capability before every VLM round.
+  ROBONIX_PILOT_LIVE_STATE_CONTRACT: robonix/primitive/minecraft/get_state
+
+system:
+  atlas:
+    listen: 127.0.0.1:50051
+    log: info
+  executor:
+    listen: 127.0.0.1:50061
+    log: info
+  pilot:
+    listen: 127.0.0.1:50071
+    log: info
+    vlm:
+      upstream: ${VLM_BASE_URL}
+      api_key: ${VLM_API_KEY}
+      model: ${VLM_MODEL}
+      api_format: openai
+  liaison:
+    listen: 127.0.0.1:50081
+    log: info
+  soma:
+    listen: 127.0.0.1:50091
+    robot_yaml: soma.yaml
+  scene:
+    transport: ros2
+    web_port: 50107
+
+primitive:
+  - name: minecraft_mod
+    path: ../primitive-syswonder-minecraft_bot-rbnx
+    config:
+      ready_timeout_ms: 120000
+      # Dense 0.5-degree scan reduces distant wall/corner gaps in RTAB-Map.
+      lidar_ray_count: 720
+
+service:
+  # Keep the first generic-map deployment on the exact collision scan only.
+  # The primitive still exposes RGB-D, but Mapping does not subscribe to it.
+  # The primitive owns minecraft_odom -> minecraft_view_base; RTAB-Map adds
+  # map -> minecraft_odom.
+  - name: mapping
+    path: ../service-map-rbnx
+    config:
+      algo: rtabmap
+      sensor_providers:
+        lidar2d: minecraft_mod
+        odom: minecraft_mod
+      rtabmap_inputs: [lidar, odom]
+      occupancy_sources: [lidar]
+      params_file: config/rtabmap_params.minecraft.yaml
+      base_frame: minecraft_view_base
+      odom_frame: minecraft_odom
+      use_sim_time: false
+      webui_host: 127.0.0.1
+      webui_port: 8091
+
+  # Retain the proven Minecraft controller while validating the generic map
+  # capability surface. It resolves mapping's occupancy grid and pose via Atlas.
+  - name: minecraft_navigation
+    path: ../service-minecraft-navigation-rbnx
+    config:
+      robot_radius_m: 0.35
+      allow_unknown: false
+      linear_speed: 1.2
+      command_duration_sec: 0.25
+      goal_tolerance_m: 1.0
+      goal_timeout_sec: 120.0
+
+skill:
+  - name: explore
+    path: ../skill-explore-rbnx
+    config:
+      base_frame: minecraft_view_base
+      # One Minecraft LaserScan already covers the full 360-degree field.
+      sweep_enabled: false
+      require_known_free_path: true
+      # Let scoring prefer nearby frontiers without dropping the 16 m boundary.
+      max_frontier_distance_m: 0
+      # Preserve upstream defaults explicitly so completion tuning is local.
+      done_quiet_seconds: 30
+      min_frontier_cells: 3
+
+  - name: navigate_to_object
+    path: ../skill-navigate-to-object-rbnx
+
+  - name: navigate_to_room
+    path: ../skill-navigate-to-room-rbnx

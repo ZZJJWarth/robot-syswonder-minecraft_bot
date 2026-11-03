@@ -1,0 +1,68 @@
+# Stationary camera-only Chronos test; preserves existing mapping manifests.
+manifestVersion: 1
+name: minecraft-chronos-test
+env:
+  RBNX_MINECRAFT_ROS_SETUP: /opt/ros/lyrical/setup.bash
+  ROS_DISTRO: lyrical
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  RBNX_MINECRAFT_CHAT_ENABLED: '0'
+system:
+  atlas:
+    listen: 127.0.0.1:50051
+    log: info
+  chronos:
+    collect_observations: true
+    core:
+      reference:
+        kind: linux_system
+      quality:
+        refresh_interval_ns: 100000000
+      domains:
+        minecraft_realsense:
+          capabilities:
+          - provider_id: minecraft_mod
+            contract_id: robonix/primitive/camera/rgb
+            transport: ros2
+            timestamp_field: header.stamp
+          timestamp:
+            event: acquisition
+            hardware: false
+            time_scale: device_uptime
+            resolution_ns: 1
+            uncertainty_ns: 1000000
+          strategy:
+            kind: affine_model
+            observation:
+              reference_at: host_receive_time
+              sampling_interval_ns: 100000000
+              fixed_delay_ns: 0
+              uncertainty_ns: 100000000
+            policy:
+              minimum_observations: 8
+              observation_window: 60
+              max_drift_ppm: 100000
+              max_residual_ns: 100000000
+              tracking_timeout_ns: 1000000000
+              holdover_duration_ns: 3000000000
+              max_uncertainty_ns: 500000000
+    listen: 127.0.0.1:50094
+  soma:
+    listen: 127.0.0.1:50091
+    robot_yaml: soma.yaml
+primitive:
+- name: minecraft_mod
+  path: ../primitive-syswonder-minecraft_bot-rbnx
+  config:
+    ready_timeout_ms: 120000
+    use_sim_time: true
+    clock_emulation:
+      enabled: true
+      seed: 42
+      realsense:
+        time_base: host_monotonic
+        initial_uptime_sec: 5
+        drift_ppm: 50
+        jitter_ms: 1
+        reset_at_sec: null
+      mapping_test:
+        primary_timestamp_mode: device

@@ -1,0 +1,27 @@
+{
+  "elevator_mod_host": "127.0.0.1",
+  "elevator_mod_port": 25577,
+  "wait_timeout": 10,
+  "floors": {
+    "floor1": {
+      "door_open_controller": "minecraft:overworld@84,-55,48",
+      "door_close_controller": "minecraft:overworld@82,-55,48",
+      "door_open_command_block": "minecraft:overworld@84,-55,43",
+      "door_close_command_block": "minecraft:overworld@82,-55,43",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": [
+          83,
+          -60,
+          26
+        ],
+        "max": [
+          83,
+          -58,
+          28
+        ],
+        "closed_block": "minecraft:light_gray_concrete"
+      }
+    }
+  }
+}

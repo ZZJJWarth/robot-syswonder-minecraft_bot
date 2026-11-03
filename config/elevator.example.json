@@ -1,0 +1,66 @@
+{
+  "elevator_factory": "minecraft_elevator_integration.hardware:create",
+  "robot_factory": "minecraft_elevator_integration.robot:create",
+  "robot_atlas": "127.0.0.1:50051",
+  "elevator_atlas": "127.0.0.1:53051",
+  "elevator_id": "minecraft_elevator",
+  "robot_id": "elevator_robot",
+  "target_floor": "saved_floor_2",
+  "robot_radius_m": 0.35,
+  "wait_timeout": 90,
+  "floors": {
+    "saved_floor_1": {
+      "waiting": "saved_floor_1-elevator-waiting",
+      "cabin": "saved_floor_1-elevator-cabin",
+      "transport": {
+        "saved_floor_2": "<transport controller object ID selected after placement>"
+      },
+      "door_open_controller": "<native ID of the open command controller>",
+      "door_close_controller": "<native ID of the close command controller>",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": null,
+        "max": null,
+        "closed_block": "minecraft:glass"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": null,
+        "max": null
+      },
+      "door_open_command_block": null,
+      "door_close_command_block": null,
+      "transport_command_blocks": {}
+    },
+    "saved_floor_2": {
+      "waiting": "saved_floor_2-elevator-waiting",
+      "cabin": "saved_floor_2-elevator-cabin",
+      "transport": {
+        "saved_floor_1": "<transport controller object ID selected after placement>"
+      },
+      "door_open_controller": "<native ID of the open command controller>",
+      "door_close_controller": "<native ID of the close command controller>",
+      "door_region": {
+        "dimension": "minecraft:overworld",
+        "min": null,
+        "max": null,
+        "closed_block": "minecraft:glass"
+      },
+      "cabin_bounds": {
+        "dimension": "minecraft:overworld",
+        "min": null,
+        "max": null
+      },
+      "door_open_command_block": null,
+      "door_close_command_block": null,
+      "transport_command_blocks": {}
+    }
+  },
+  "minecraft_player": "robonix_agent",
+  "elevator_mod_host": "127.0.0.1",
+  "elevator_mod_port": 25577,
+  "initial_floor": "saved_floor_1",
+  "request_mode": "pilot",
+  "model_timeout": 90,
+  "elevator_liaison_id": "liaison"
+}
