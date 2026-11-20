@@ -1,0 +1,232 @@
+# Outdoor profile: generic Mapping plus the rolling local map service. The
+# indoor manifest and nav2_params.minecraft.yaml remain unchanged.
+manifestVersion: 1
+name: robonix-minecraft-bot-outdoor-deploy
+
+catalog:
+  name: robonix.robot.syswonder.minecraft_bot
+  version: 0.1.0
+  description: Minecraft bot using generic mapping and sensor-only rolling local mapping.
+  license: MulanPSL-2.0
+  tags: [robot, deploy, minecraft, simulation, outdoor, local-mapping]
+  maintainers:
+    - ZZJJWarth <jzeng25@stu.pku.edu.cn>
+
+env:
+  # Keep Minecraft rendering off-screen without shell-level DISPLAY settings.
+  RBNX_MINECRAFT_USE_NVIDIA: "1"
+  MC_NVIDIA_DISPLAY: ":48"
+  no_proxy: "127.0.0.1,localhost,${no_proxy}"
+  NO_PROXY: "127.0.0.1,localhost,${NO_PROXY}"
+  no_grpc_proxy: "127.0.0.1,localhost,${no_grpc_proxy}"
+  RBNX_MINECRAFT_ROS_SETUP: /opt/ros/lyrical/setup.bash
+  ROS_DISTRO: lyrical
+  RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+  ROBONIX_PILOT_LIVE_STATE_CONTRACT: robonix/primitive/minecraft/get_state
+  SCENE_MINECRAFT_ELEVATOR_CONFIG: /minecraft/config/elevator.local.json
+  RBNX_MINECRAFT_CAPTURE_INTERVAL_MS: "50"
+  RBNX_MINECRAFT_CAMERA_STREAM_HZ: "10"
+  RBNX_MINECRAFT_ODOM_HZ: "20"
+  RBNX_MINECRAFT_LIDAR_HZ: "10"
+
+system:
+  atlas:
+    listen: 0.0.0.0:50051
+    log: info
+  executor:
+    listen: 0.0.0.0:50061
+    log: info
+  pilot:
+    listen: 0.0.0.0:50071
+    log: debug
+    vlm:
+      upstream: http://127.0.0.1:54090
+      api_key: ${VLM_API_KEY}
+      model: ${VLM_MODEL}
+      api_format: openai
+  liaison:
+    listen: 0.0.0.0:50081
+    log: info
+  soma:
+    listen: 0.0.0.0:50091
+    robot_yaml: soma.yaml
+  scene:
+    status: disabled
+
+primitive:
+  - name: minecraft_mod
+    path: ../primitive-syswonder-minecraft_bot-rbnx
+    config:
+      ready_timeout_ms: 120000
+      use_sim_time: true
+      # Preserve the established truth-stamped topics for Mapping and publish
+      # separate raw streams that emulate RealSense uptime and LiDAR PTP.
+      clock_emulation:
+        enabled: true
+        seed: 42
+        realsense:
+          initial_uptime_sec: 5.0
+          drift_ppm: 50.0
+          jitter_ms: 1.0
+        lidar_ptp:
+          locked_offset_us: 100.0
+          locked_jitter_us: 50.0
+          oscillator_drift_ppm: 20.0
+          lock_after_sec: 0.0
+        mapping_test:
+          primary_timestamp_mode: corrupted
+          camera_offset_ms: 50.0
+          lidar_offset_ms: 0.0
+      # Two collision rings per revolution (720 rays total) out to 32 m.
+      # The legacy min-merged scan keeps indoor consumers working.
+      lidar_ray_count: 360
+      lidar_range_max: 32.0
+      lidar_rings:
+        - name: low
+          height_m: 0.6
+        - name: high
+          height_m: 1.5
+      cmd_vel_topic: /cmd_vel
+      cmd_vel_command_duration_sec: 0.25
+      cmd_vel_timeout_sec: 0.5
+      cmd_vel_max_linear: 4.0
+      cmd_vel_max_angular: 1.0
+      # Route recovery owns these limits; Pilot supplies no geometry knobs.
+      route_inspection_half_width_m: 0.8
+      route_inspection_sample_spacing_m: 0.25
+      route_inspection_max_blocks: 64
+  # - name: audio_client_bridge
+  #   url: https://github.com/syswonder/primitive-audio-client-bridge-rbnx
+  #   branch: main
+  #   config:
+  #     transport: reverse
+  #     listen_host: 0.0.0.0
+  #     listen_port: 60002
+service:
+  - name: scene
+    path: minecraft_scene_integration
+    config:
+      transport: ros2
+      web_port: 50107
+
+  - name: mapping
+    path: ../service-map-rbnx
+    config:
+      algo: rtabmap
+      sensor_providers:
+        lidar2d: minecraft_mod
+        rgb: minecraft_mod
+        depth: minecraft_mod
+        camera_info: minecraft_mod
+        odom: minecraft_mod
+      rtabmap_inputs: [lidar, rgbd, odom]
+      occupancy_sources: [lidar, depth]
+      params_file: config/rtabmap_params.minecraft.yaml
+      # Fuse the collision LaserScan with projected depth for occupancy, while
+      # keeping registration visual so the scan cannot alter the exact odometry.
+      rtabmap_params:
+        Reg/Strategy: 0
+      base_frame: minecraft_view_base
+      odom_frame: minecraft_odom
+      use_sim_time: true
+      webui_host: 127.0.0.1
+      webui_port: 8091
+
+  - name: local_mapping
+    path: ../service-local-mapping-rbnx
+    config:
+      # Sensor-only inputs. No ground truth, scene objects or game RPC state.
+      sensor_providers:
+        scan_rings: minecraft_mod
+        scan_low: minecraft_mod
+        scan_high: minecraft_mod
+        scan: minecraft_mod
+        depth: minecraft_mod
+        rgb: minecraft_mod
+        intrinsics: minecraft_mod
+        extrinsics: minecraft_mod
+        odom: minecraft_mod
+      map_frame: minecraft_odom
+      base_frame: minecraft_view_base
+      odom_frame: minecraft_odom
+      # Depth and RGB are published in the pitched optical frame; the driver
+      # broadcasts base -> camera on TF. Other frames are dropped and counted.
+      allowed_input_frames: [minecraft_camera_optical_frame]
+      grid_size_m: 64
+      publish_size_m: 32
+      resolution_m: 0.2
+      update_rate_hz: 10
+      publish_rate_hz: 10
+      use_sim_time: true
+      # No trained ONNX model yet; geometry-only until one is installed.
+      semantic_model_path: ""
+
+  - name: navigation
+    path: ../service-navigation-rbnx
+    config:
+      params_file: config/nav2_params.minecraft_outdoor.yaml
+      bt_xml_file: config/navigate_to_pose.minecraft.xml
+      provider_ids:
+        map: mapping
+        odom: minecraft_mod
+        scan: minecraft_mod
+      velocity_output_topic: /cmd_vel
+      use_sim_time: true
+      action_wait_s: 60.0
+      dynamic_speed:
+        max_linear_speed_mps: 4.0
+        default_percentage: 100
+      # Recovery consumers receive Nav2 paths transformed into the Minecraft
+      # ENU odometry frame (x=east, y=north=-minecraft_z).
+      path_output_frame: minecraft_odom
+      # Stop about one block before a forward obstacle so the Minecraft
+      # recovery primitive can inspect the route while the robot is safe.
+      # Minecraft collision rays report close side walls while turning; let
+      # Nav2's costmaps own collision avoidance until route recovery has a
+      # path-aware native collision check.
+      path_blocked_enabled: true
+      path_blocked_distance_m: 1.0
+      path_blocked_half_angle_deg: 25.0
+  # - name: speech
+  #   path: /home/warth/Desktop/build/robonix/services/speech
+  #   config:
+  #     speech_backend: tencent
+  #     tencent_asr_appid: "${TENCENT_ASR_APPID}"
+  #     tencent_asr_engine: 16k_zh
+  #     tencent_tts_voice_type: 1001
+  #     tencent_tts_region: ap-guangzhou
+  #     default_speaker_provider_id: audio_driver
+skill:
+  - name: explore
+    path: ../skill-explore-rbnx
+    config:
+      base_frame: minecraft_view_base
+      # One Minecraft LaserScan already covers the full 360-degree field.
+      sweep_enabled: false
+      require_known_free_path: true
+      # Let scoring prefer nearby frontiers without dropping the 16 m boundary.
+      max_frontier_distance_m: 16
+      # Preserve upstream defaults explicitly so completion tuning is local.
+      done_quiet_seconds: 30
+      min_frontier_cells: 5
+
+  - name: navigate_to_object
+    path: ../skill-navigate-to-object-rbnx
+
+  - name: navigate_to_room
+    path: ../skill-navigate-to-room-rbnx
+
+  - name: elevator_robot
+    path: ../../elevator—impl
+    manifest: package_manifest.robot.yaml
+    config:
+      config_file: ../minecraft-rbnx-repos/robot-syswonder-minecraft_bot/config/elevator.local.json
+      autorun: false
+
+  - name: patrol_floor
+    path: ../skill-patrol-floor-rbnx
+    config:
+      default_timeout_sec: 600.0
+      navigation_poll_sec: 0.5
+      observation_settle_sec: 0.5
+      max_zombies_per_run: 64

@@ -24,6 +24,13 @@ declare -a LOG_ARGS=()
 if [[ -n "${SCRIBE_LOG_DIR:-}" && -d "$SCRIBE_LOG_DIR" ]]; then
   LOG_ARGS=(-v "$SCRIBE_LOG_DIR:$SCRIBE_LOG_DIR:ro")
 fi
+# Upstream Scene imports generated MCP models (semantic_map_mcp) from its
+# codegen tree; rbnx codegen --mcp writes them next to the package source.
+declare -a MCP_ARGS=()
+MCP_GEN="$CORE/rbnx-build/codegen/robonix_mcp_types"
+if [[ -d "$MCP_GEN" ]]; then
+  MCP_ARGS=(-v "$MCP_GEN:/scene/rbnx-build/codegen/robonix_mcp_types:ro")
+fi
 cleanup() { docker stop -t 15 "$CT" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 trap 'exit 0' INT TERM
@@ -38,5 +45,6 @@ docker run --rm --name "$CT" --network host --ipc host \
   -v "$CORE:/scene:ro" \
   -v "$ROBOT:/minecraft:ro" \
   -v "$GEN:/scene/rbnx-build/codegen/proto_gen:ro" \
+  "${MCP_ARGS[@]+"${MCP_ARGS[@]}"}" \
   -v "$(rbnx path robonix-api):/robonix-api:ro" \
   -v "$DATA:/data/robonix" "$IMG"

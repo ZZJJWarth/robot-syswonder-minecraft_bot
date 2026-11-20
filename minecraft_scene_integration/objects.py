@@ -6,10 +6,25 @@ import asyncio
 import json
 import logging
 import math
+import time
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any, Optional
 
-from scene_service import clock
+try:
+    from scene_service import clock
+except ImportError:  # upstream dropped scene_service.clock with the Chronos refactor
+    class _WallClock:
+        @staticmethod
+        def time() -> float:
+            return time.time()
+
+        @staticmethod
+        def reference_time() -> SimpleNamespace:
+            return SimpleNamespace(timestamp_ns=int(time.time() * 1_000_000_000), generation=0)
+
+    clock = _WallClock()
+
 from scene_service.state import BBox3D, ObjectRegistry, Pose3D
 
 from .floors import FloorScope
