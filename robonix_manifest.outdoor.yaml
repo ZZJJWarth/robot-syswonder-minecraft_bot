@@ -86,6 +86,10 @@ primitive:
           height_m: 0.6
         - name: high
           height_m: 1.5
+      # Simulated onboard RTK GNSS receiver (uses placed rtk_base_station blocks).
+      rtk_enabled: true
+      rtk_max_range_m: 256.0
+      rtk_noise_enabled: true
       cmd_vel_topic: /cmd_vel
       cmd_vel_command_duration_sec: 0.25
       cmd_vel_timeout_sec: 0.5
@@ -152,20 +156,74 @@ service:
       # Depth and RGB are published in the pitched optical frame; the driver
       # broadcasts base -> camera on TF. Other frames are dropped and counted.
       allowed_input_frames: [minecraft_camera_optical_frame]
-      grid_size_m: 64
-      publish_size_m: 32
+      grid_size_m: 80
+      publish_size_m: 64
       resolution_m: 0.2
+      observation_radius_m: 15.0
+      stale_obstacle_cost: 82
+      wall_aversion_radius_m: 0.65
+      wall_aversion_max_cost: 68
+      log_odds_occupied: 1.2
+      log_odds_free: 0.15
+      decay_seconds: 15.0
       update_rate_hz: 10
       publish_rate_hz: 10
       use_sim_time: true
       # No trained ONNX model yet; geometry-only until one is installed.
       semantic_model_path: ""
+      webui_host: 127.0.0.1
+      webui_port: 8092
+      visual_object_url: http://127.0.0.1:8094
+
+  - name: campus_nav
+    path: ../service-campus-nav-rbnx
+    config:
+      rtk_fix_topic: /minecraft/gnss/rtk_fix
+      rtk_status_topic: /minecraft/gnss/rtk_status
+      odom_topic: /minecraft/chassis/odom
+      local_cost_grid_topic: /robonix/local_mapping/cost_grid
+      use_sim_time: true
+      map_file: campus_default.json
+      server_host: 127.0.0.1
+      server_port: 25577
+      elevator_config_file: ../robot-syswonder-minecraft_bot/config/elevator.local.json
+      local_mapping_url: http://127.0.0.1:8092
+      require_global_lock: true
+      auto_relocalize_on_boot: true
+      rtk_max_range_m: 256.0
+      rtk_noise_enabled: true
+      require_base_station_for_mapping: true
+      lookahead_m: 14.0
+      advance_radius_m: 4.5
+      goal_tolerance_m: 2.0
+      webui_host: 127.0.0.1
+      webui_port: 8093
+
+  - name: visual_object
+    path: ../service-visual-object-rbnx
+    config:
+      rgb_topic: /minecraft/camera/rgb
+      depth_topic: /minecraft/camera/depth
+      intrinsics_topic: /minecraft/camera/intrinsics
+      extrinsics_topic: /minecraft/camera/extrinsics
+      odom_topic: /minecraft/chassis/odom
+      local_cost_grid_topic: /robonix/local_mapping/cost_grid
+      cmd_vel_topic: /cmd_vel
+      use_sim_time: true
+      blocks_config_file: config/blocks.yaml
+      detector_model_path: ""
+      detect_rate_hz: 4.0
+      min_confidence: 0.45
+      max_detect_range_m: 10.0
+      min_track_hits: 2
+      webui_host: 127.0.0.1
+      webui_port: 8094
 
   - name: navigation
     path: ../service-navigation-rbnx
     config:
       params_file: config/nav2_params.minecraft_outdoor.yaml
-      bt_xml_file: config/navigate_to_pose.minecraft.xml
+      bt_xml_file: config/navigate_to_pose.minecraft_outdoor.xml
       provider_ids:
         map: mapping
         odom: minecraft_mod

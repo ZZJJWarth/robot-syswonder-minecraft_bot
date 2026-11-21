@@ -1,15 +1,15 @@
 # Outdoor Nav2 profile for the Minecraft primitive and generic Robonix
-# Mapping/Navigation.
+# Navigation using the sensor-only rolling local map.
 #
-# This profile keeps the indoor file untouched. It widens the rolling local
-# costmap to a 32 m sensor window and adds the local_mapping service layer as
-# a max-merge hazard source. A global map or waypoint route is still required;
-# the local layer only solves local obstacle avoidance and traversability.
+# This profile keeps the indoor file untouched. Both global_costmap and
+# local_costmap run as 32 m rolling windows in minecraft_odom driven by
+# /robonix/local_mapping/cost_grid (LocalMapLayer), so navigation works
+# within the local window without depending on RTAB-Map's /map bounds.
 
 bt_navigator:
   ros__parameters:
     use_sim_time: false
-    global_frame: map
+    global_frame: minecraft_odom
     robot_base_frame: minecraft_view_base
     odom_topic: "__ROBONIX_ODOM_TOPIC__"
     default_nav_to_pose_bt_xml: "__ROBONIX_BT_XML__"
@@ -40,27 +40,29 @@ controller_server:
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
       required_movement_radius: 0.25
-      movement_time_allowance: 20.0
+      movement_time_allowance: 10.0
 
     general_goal_checker:
       plugin: "nav2_controller::SimpleGoalChecker"
       stateful: true
       xy_goal_tolerance: 0.75
-      yaw_goal_tolerance: 0.35
+      yaw_goal_tolerance: 0.45
 
     FollowPath:
       # Align with the new path before DWB scores translation trajectories.
+      # Keep forward_sampling_distance > xy_goal_tolerance so 2 Hz replanning
+      # inside the goal ring never fights DWB RotateToGoal.
       plugin: "nav2_rotation_shim_controller::RotationShimController"
       primary_controller: "dwb_core::DWBLocalPlanner"
       angular_dist_threshold: 0.60
       angular_disengage_threshold: 0.25
-      forward_sampling_distance: 0.50
+      forward_sampling_distance: 0.90
       rotate_to_heading_angular_vel: 0.80
       max_angular_accel: 1.50
       simulate_ahead_time: 1.0
       rotate_to_goal_heading: false
       debug_trajectory_details: false
-      min_vel_x: 0.0
+      min_vel_x: -0.25
       min_vel_y: 0.0
       max_vel_x: 4.0
       max_vel_y: 0.0
@@ -95,7 +97,7 @@ controller_server:
         - PathAlign
         - PathDist
         - GoalDist
-      BaseObstacle.scale: 0.02
+      BaseObstacle.scale: 1.5
       PathAlign.scale: 16.0
       PathAlign.forward_point_distance: 0.5
       GoalAlign.scale: 12.0
@@ -116,12 +118,12 @@ local_costmap:
       robot_base_frame: minecraft_view_base
       transform_tolerance: 0.5
       rolling_window: true
-      width: 32
-      height: 32
+      width: 64
+      height: 64
       resolution: 0.20
       track_unknown_space: false
       footprint: "__ROBONIX_FOOTPRINT__"
-      footprint_padding: 0.05
+      footprint_padding: 0.0
       plugins: [obstacle_layer, local_map_layer, inflation_layer]
 
       obstacle_layer:
@@ -154,8 +156,8 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
-        inflation_radius: 0.75
-        cost_scaling_factor: 2.5
+        inflation_radius: 0.65
+        cost_scaling_factor: 3.5
 
       always_send_full_costmap: true
 
@@ -163,45 +165,34 @@ global_costmap:
   global_costmap:
     ros__parameters:
       use_sim_time: false
-      update_frequency: 2.0
-      publish_frequency: 1.0
-      global_frame: map
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: minecraft_odom
       robot_base_frame: minecraft_view_base
       transform_tolerance: 0.5
-      rolling_window: false
-      resolution: 0.25
+      rolling_window: true
+      width: 64
+      height: 64
+      resolution: 0.20
       footprint: "__ROBONIX_FOOTPRINT__"
-      footprint_padding: 0.05
-      track_unknown_space: true
-      plugins: [static_layer, obstacle_layer, inflation_layer]
+      footprint_padding: 0.0
+      track_unknown_space: false
+      plugins: [local_map_layer, inflation_layer]
 
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
+      local_map_layer:
+        plugin: "robonix_nav2_terminal::LocalMapLayer"
         enabled: true
-        map_topic: "__ROBONIX_MAP_TOPIC__"
-        map_subscribe_transient_local: true
-        subscribe_to_updates: true
-
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: true
-        observation_sources: scan
-        scan:
-          topic: "__ROBONIX_SCAN_TOPIC__"
-          data_type: LaserScan
-          marking: true
-          clearing: true
-          max_obstacle_height: 2.0
-          obstacle_min_range: 0.0
-          obstacle_max_range: 32.0
-          raytrace_min_range: 0.0
-          raytrace_max_range: 32.5
+        topic: /robonix/local_mapping/cost_grid
+        data_timeout_s: 0.5
+        transform_tolerance: 0.1
+        lethal_threshold: 100
+        unknown_policy: ignore
 
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
-        inflation_radius: 0.75
-        cost_scaling_factor: 2.5
+        inflation_radius: 0.65
+        cost_scaling_factor: 3.5
 
       always_send_full_costmap: true
 
