@@ -90,6 +90,12 @@ primitive:
       rtk_enabled: true
       rtk_max_range_m: 256.0
       rtk_noise_enabled: true
+      # Spawn-relative local odometry with realistic wheel-slip & gyro drift (exact world pose
+      # stays strictly on the evaluation-only ground_truth topic).
+      odom_relative_origin: true
+      odom_linear_drift_rate: 0.015
+      odom_yaw_drift_rad_per_m: 0.005
+      odom_drift_seed: 42
       cmd_vel_topic: /cmd_vel
       cmd_vel_command_duration_sec: 0.25
       cmd_vel_timeout_sec: 0.5
@@ -161,8 +167,11 @@ service:
       resolution_m: 0.2
       observation_radius_m: 15.0
       stale_obstacle_cost: 82
-      wall_aversion_radius_m: 0.65
-      wall_aversion_max_cost: 68
+      wall_aversion_radius_m: 0.45
+      wall_aversion_max_cost: 60
+      step_height_m: 0.55
+      drop_off_height_m: 3.5
+      slope_max_deg: 56.0
       log_odds_occupied: 1.2
       log_odds_free: 0.15
       decay_seconds: 15.0
@@ -216,6 +225,8 @@ service:
       min_confidence: 0.45
       max_detect_range_m: 10.0
       min_track_hits: 2
+      detection_enabled: true
+      enabled_labels: [door]
       webui_host: 127.0.0.1
       webui_port: 8094
 

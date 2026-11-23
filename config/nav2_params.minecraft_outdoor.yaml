@@ -156,8 +156,9 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
-        inflation_radius: 0.65
-        cost_scaling_factor: 3.5
+        # Tuned for 0.60 m robot width so 1-block (1.0 m) city doorways stay navigable.
+        inflation_radius: 0.42
+        cost_scaling_factor: 5.0
 
       always_send_full_costmap: true
 
@@ -191,8 +192,9 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: true
-        inflation_radius: 0.65
-        cost_scaling_factor: 3.5
+        # Tuned for 0.60 m robot width so 1-block (1.0 m) city doorways stay navigable.
+        inflation_radius: 0.42
+        cost_scaling_factor: 5.0
 
       always_send_full_costmap: true
 
